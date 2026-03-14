@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, TextInput, SafeAreaView, Alert, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
-import { supabase } from '@/lib/supabase'; 
-import Sentiment from 'sentiment';
+import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons'; // Built-in icons
+import { useEffect, useState } from 'react';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, RefreshControl, SafeAreaView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { analyzeSentiment } from '@/lib/sentiment';
 
 // Define the shape of a Reply
 type Reply = {
@@ -29,8 +29,6 @@ export default function FeedScreen() {
   // Track which post is currently being replied to
   const [replyingToId, setReplyingToId] = useState<number | null>(null);
   const [replyText, setReplyText] = useState('');
-
-  const sentiment = new Sentiment();
 
   useEffect(() => {
     fetchPosts();
@@ -62,7 +60,7 @@ export default function FeedScreen() {
   async function handleCreatePost() {
     if (!newTake.trim()) return;
 
-    const result = sentiment.analyze(newTake);
+    const result = analyzeSentiment(newTake);
     
     const { error } = await supabase
       .from('posts')
@@ -100,6 +98,8 @@ export default function FeedScreen() {
     );
   }
 
+  // type remains 'valid' / 'ratio' for database columns, but buttons now read
+  // "Agree" and "Disagree" to make the interaction less corny.
   async function handleVote(id: number, currentCount: number, type: 'valid' | 'ratio') {
     const column = type === 'valid' ? 'valid_count' : 'ratio_count';
     
@@ -188,7 +188,7 @@ export default function FeedScreen() {
                     onPress={() => handleVote(item.id, item.valid_count, 'valid')}
                     className="flex-1 bg-slate-800 py-3 rounded-xl flex-row justify-center items-center active:bg-emerald-900"
                   >
-                    <Text className="text-emerald-400 font-black text-xs mr-2">VALID</Text>
+                    <Text className="text-emerald-400 font-black text-xs mr-2">Agree</Text>
                     <Text className="text-white font-bold">{item.valid_count}</Text>
                   </TouchableOpacity>
 
@@ -196,7 +196,7 @@ export default function FeedScreen() {
                     onPress={() => handleVote(item.id, item.ratio_count, 'ratio')}
                     className="flex-1 bg-slate-800 py-3 rounded-xl flex-row justify-center items-center active:bg-red-900"
                   >
-                    <Text className="text-red-400 font-black text-xs mr-2">RATIO</Text>
+                    <Text className="text-red-400 font-black text-xs mr-2">Disagree</Text>
                     <Text className="text-white font-bold">{item.ratio_count}</Text>
                   </TouchableOpacity>
                   
